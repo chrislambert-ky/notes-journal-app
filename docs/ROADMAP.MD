@@ -241,7 +241,9 @@ The template editor, source/preview modes, and Source-mode formatting toolbar ar
 implemented. Project settings and switching are implemented. TXT and CSV files
 can be opened and edited; CSV has an editable table. Automated
 tests cover storage, navigation, formatting, highlighting, shortcuts, projects,
-and template validation.
+and template validation. Automatic note recovery and Windows notification-area
+support are also implemented and covered by focused automated tests; tray reopen
+and normal close were manually checked in an isolated copy.
 The window, journal-folder picker, and navigation
 tree have been manually verified. The template editor has been opened and its files
 loaded. The source editor layout, filename/folder button, and formatting toolbar
@@ -257,7 +259,8 @@ The
 compact blue/gray theme, smaller buttons, folder/file icons, arrow-free rows, and
 denser navigation pane have been visually reviewed; the yellow unsaved indicator
 and preview surface still need review.
-Milestone 2 UI verification and WYSIWYG editing and Milestones 4–5 remain planned.
+Milestone 2 UI verification and WYSIWYG editing remain planned. Milestone 4 is
+partially implemented but portable distribution is not release-ready.
 
 ### Milestone 1 — Core local journaling (in progress)
 
@@ -306,7 +309,7 @@ expected text. Automated storage tests pass; manual desktop verification remains
   keep at least one project and switch to an available project if the active one
   is removed. Apply removals when settings are saved.
 - [x] Refresh navigation and the current-note view when switching projects, and
-  respect the existing unsaved-changes prompt.
+  preserve unsaved note edits in recovery drafts.
 - [ ] Manually verify that each project keeps the same folder structure and that
   switching does not alter files in either project.
 - [x] Sort years, months, and daily notes chronologically; list monthly summaries
@@ -384,7 +387,7 @@ with column colors, without changing the journal's time-based organization.
 preview mode, switch between modes, and save without losing text or unsupported
 Markdown.
 
-### Milestone 4 — Portable packaging, quick access, and distribution (planned)
+### Milestone 4 — Portable packaging, quick access, and distribution (in progress)
 
 - Package a portable Windows release containing the executable and default
   templates/settings, but never developer settings or anyone's journal data.
@@ -397,7 +400,8 @@ Markdown.
   whether binaries need code signing.
 - Document runtime requirements and test installation and startup on a clean Windows
   environment.
-- Add system-tray minimize and reopen behavior.
+- [x] Add system-tray minimize and reopen behavior; verify it in the Windows
+  desktop UI.
 - Verify that the application uses little memory while idle and exits cleanly.
 
 **Exit criteria:** an interested user can download the free versioned package,
@@ -422,6 +426,8 @@ discard the result without altering original journal files.
 
 - Additional AI providers and AI-assisted help developing thoughts.
 - Additional templates and shortcuts.
+- A keyboard shortcut to bring Notes Journal to the foreground; decide whether it
+  should work system-wide and how it should be configured.
 
 These are beyond the milestones above and are not required for the initial release.
 
@@ -462,8 +468,11 @@ implementation, focused tests, and basic polish for each milestone.
 ## 9. Quality requirements
 
 - Preserve existing files and content when opening, editing, or adding entries.
-- When navigation or closing is requested with unsaved edits, offer Save, Discard,
-  or Cancel rather than silently blocking or losing work.
+- Automatically checkpoint unsaved Markdown, TXT, and CSV note edits, retain
+  drafts across note and project switches, and restore the open note at startup
+  without overwriting the original file. Offer explicit note-discard confirmation.
+  Drafts are plaintext in application settings; edits since the latest checkpoint
+  may be lost in a crash. Template and settings changes still prompt on exit.
 - Report file, settings, and template errors clearly.
 - Keep journal data in plain Markdown, text, or CSV with no required proprietary
   format.
@@ -483,11 +492,8 @@ implementation, focused tests, and basic polish for each milestone.
 
 ## 10. Decisions to make before implementation
 
-1. **Chosen for the initial development build, not a final toolkit decision:** use
-   Rust with eframe/egui for a native desktop window without an embedded WebView.
-   After the current interface work, prototype representative screens in WinUI and
-   compare their appearance with egui. Keep storage and journal behavior reusable
-   so alternate interfaces can be evaluated without changing user data.
+1. **Chosen for the initial development build:** use Rust with eframe/egui for a
+   desktop window without an embedded WebView. A WinUI prototype is not planned.
 2. Does portable mode mean a single executable or an application folder containing
    the executable and `settings` directory?
 3. What should happen if the app folder is read-only or moved?

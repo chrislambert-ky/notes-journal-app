@@ -1,5 +1,56 @@
+# Rust build and profiling output
 /target/
+/.cargo-target/
+*.profraw
+*.pdb
+
+# Generated and distributable packages
 /dist/
+/notes-journal-app/
+*.dmg
+*.exe
+*.msi
+*.msix
+*.zip
+*.tar
+*.tar.gz
+
+# Private app data and recovery state
 /Journal/
 /settings/
-/notes-journal-app/
+**/settings/session.json
+**/settings/recovery/
+
+# Additional journal/project folders must be added explicitly if they are placed
+# inside this repository. Do not commit personal notes accidentally.
+# /work/
+# /study/
+
+# Local environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+secrets/
+
+# Editor and IDE state
+.idea/
+.vs/
+.vscode/
+*.code-workspace
+*.suo
+*.user
+
+# Logs and temporary files
+*.log
+*.tmp
+*.temp
+*.bak
+*.swp
+*~
+
+# Windows and macOS metadata
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+.DS_Store

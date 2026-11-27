@@ -26,8 +26,11 @@ but a redistributable release has not yet been validated.
 - Edit Markdown source and save it.
 - Add a timestamped entry using the entry template.
 - Keep existing note contents when opening a note that already exists.
-- Prompt to save, discard, or cancel before switching notes or closing with unsaved
-  edits.
+- Automatically keep and restore unsaved Markdown, TXT, and CSV note drafts
+  across note/project switches and app restarts.
+- Minimize to the Windows notification area; click the tray icon to reopen the
+  app or right-click it for Open and Exit.
+- Prompt to save, discard, or cancel unsaved template or project settings changes.
 - Browse Markdown, TXT, and CSV files by year and month in the left-side navigation tree. Years
   and months run oldest-first, and daily notes run oldest-to-newest. Monthly
   summaries appear after that month's daily notes.
@@ -57,8 +60,9 @@ but a redistributable release has not yet been validated.
 ### Planned
 
 - Edit rendered Markdown in a WYSIWYG-style mode.
-- Add keyboard shortcuts for formatting actions.
-- Minimize to the Windows system tray.
+- Add more formatting keyboard shortcuts; Bold, Italic, and Link currently support
+  Ctrl+B, Ctrl+I, and Ctrl+K.
+- Add a keyboard shortcut to bring the app to the foreground.
 - Generate monthly AI summaries at `YYYY\MM\MM-summary.md`.
 - Prepare a free, licensed, portable Windows package for interested users through
   GitHub Releases; release access and visibility are still undecided.
@@ -100,12 +104,33 @@ font licenses, not personal settings or journals. It refuses to overwrite an
 existing preview folder. Portable runtime testing and third-party dependency
 license notices remain to be completed before public distribution.
 
-For a future Git repository, local `settings`, the default `Journal`, build
-outputs, and the existing nested repository folder are ignored. If another
-project folder is placed inside this workspace, ignore it separately before
+In Git, local `settings`, the default `Journal`, build outputs, distribution
+folders, and any legacy nested repository folder are ignored. If another project
+folder is placed inside this workspace, review and ignore it separately before
 committing; journal content may be private.
 
 ## Using the current development build
+
+Unsaved Markdown, TXT, and CSV notes are copied to recovery storage approximately
+every two seconds while editing, and immediately before switching notes or
+exiting. The last open note is restored on launch; other drafts are available
+under **Unsaved drafts** in the sidebar. The original files remain unchanged
+until **Save**. Use **File > Discard note changes...** to discard a draft and
+reload the file. Template and project-settings changes still prompt on exit.
+
+Drafts contain both note text and the original saved text in plaintext under
+`settings\recovery`; the open-note path is stored in `settings\session.json`.
+Protect and back up these files like your journals. A crash can lose edits made
+since the most recent recovery write; recovery write failures are shown in the
+app and block navigation or exit with unprotected note edits. Avoid running
+multiple app instances against the same settings folder: their session and draft
+writes are not coordinated.
+
+On Windows, minimizing hides the window in the notification area. Click the
+Notes Journal tray icon to reopen it, or right-click the icon and choose **Open
+Notes Journal** or **Exit**. The window's Close button and **File > Exit** quit
+normally. Windows may put the icon behind the hidden-icons arrow. If the tray
+cannot start, the app reports the error and minimizes to the taskbar instead.
 
 1. Start the app.
 2. Select **Settings** to edit project names and folders. Three rows are available
@@ -118,7 +143,7 @@ committing; journal content may be private.
    **Settings**), select **Remove** on its row, confirm, then **Save settings**.
    Removing a project never deletes its folder or files. At least one project must
    remain; removing the active project switches to the first available remaining
-   project when settings are saved. Unsaved note changes are prompted for first.
+   project when settings are saved. Unsaved note changes are kept as drafts.
 3. Use **File > Open...** to choose an existing Markdown, TXT, or CSV file, or
    select **Open today's note** for Markdown. Use **File > Open today's TXT note**
    to create or open a separate TXT note. A missing note is created at
@@ -184,9 +209,8 @@ change the Markdown or TXT. CSV columns are colored in Source and Table without
 changing the data. In Markdown Preview, use a space after heading markers (for example,
 `## Heading`) to create a heading; use `**text**` for bold inline text.
 
-If you have unsaved note or template edits when opening another note, closing the
-template editor, or closing the app, choose **Save**, **Discard**, or **Cancel** in
-the confirmation window.
+Unsaved template or project-settings changes may require **Save**, **Discard**,
+or **Cancel** before navigation or exit; note drafts are kept separately.
 
 The default templates use `{{DATE}}` and `{{DATETIME}}` placeholders. Before
 saving a note or adding an entry, the app checks whether the file changed or
