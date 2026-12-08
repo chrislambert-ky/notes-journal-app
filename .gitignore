@@ -1,6 +1,9 @@
 # Rust build and profiling output
 /target/
 /.cargo-target/
+/node_modules/
+/web/node_modules/
+/web/dist/
 *.profraw
 *.pdb
 
