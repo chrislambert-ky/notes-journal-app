@@ -1,0 +1,77 @@
+param(
+    [string]$OutputDirectory
+)
+
+$ErrorActionPreference = 'Stop'
+
+$projectRoot = (Resolve-Path -LiteralPath (Join-Path $PSScriptRoot '..')).Path
+$manifest = Join-Path $projectRoot 'Cargo.toml'
+$target = 'x86_64-pc-windows-msvc'
+$dist = if ($OutputDirectory) { [System.IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $projectRoot 'dist' }
+
+$metadataJson = & cargo metadata --format-version 1 --no-deps --locked --manifest-path $manifest
+if ($LASTEXITCODE -ne 0) { throw "Cargo metadata failed with exit code $LASTEXITCODE." }
+$metadata = $metadataJson | ConvertFrom-Json
+$storagePackage = $metadata.packages | Where-Object { $_.name -eq 'notes-journal-app' }
+$tauriPackage = $metadata.packages | Where-Object { $_.name -eq 'notes-journal-tauri' }
+if (-not $storagePackage -or -not $tauriPackage -or $storagePackage.version -ne $tauriPackage.version) {
+    throw 'The storage and Tauri package versions must match.'
+}
+$version = $tauriPackage.version
+$tauriConfig = Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'src-tauri\tauri.conf.json') | ConvertFrom-Json
+$webPackage = Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'web\package.json') | ConvertFrom-Json
+if ($tauriConfig.version -ne $version -or $webPackage.version -ne $version) {
+    throw 'The Rust, Tauri configuration, and web package versions must match.'
+}
+
+$packages = @(@{ Name = 'notes-journal-tauri'; Binary = 'notes-journal-tauri.exe' })
+foreach ($package in $packages) {
+    $package.Zip = Join-Path $dist "$($package.Name).zip"
+    $package.Hash = "$($package.Zip).sha256"
+    if ((Test-Path -LiteralPath $package.Zip) -or (Test-Path -LiteralPath $package.Hash)) {
+        throw "Output already exists for $($package.Name). Move it aside before packaging."
+    }
+}
+
+Push-Location $projectRoot
+try {
+    & npm run tauri:build --prefix web -- --target $target -- --locked
+    if ($LASTEXITCODE -ne 0) { throw "Tauri build failed with exit code $LASTEXITCODE." }
+} finally {
+    Pop-Location
+}
+
+New-Item -ItemType Directory -Force -Path $dist | Out-Null
+$buildDir = Join-Path $metadata.target_directory "$target\release"
+Add-Type -AssemblyName System.IO.Compression.FileSystem
+foreach ($package in $packages) {
+    $binary = Join-Path $buildDir $package.Binary
+    if (-not (Test-Path -LiteralPath $binary -PathType Leaf)) {
+        throw "Built executable not found: $binary"
+    }
+    $stage = Join-Path $dist (".portable-stage-" + [guid]::NewGuid().ToString('N'))
+    New-Item -ItemType Directory -Path $stage | Out-Null
+    try {
+        Copy-Item -LiteralPath $binary -Destination (Join-Path $stage 'NotesJournal.exe')
+        Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\PORTABLE-README.txt') -Destination (Join-Path $stage 'README.txt')
+        New-Item -ItemType File -Path (Join-Path $stage '.notes-journal-portable') | Out-Null
+        $licenses = Join-Path $stage 'licenses'
+        New-Item -ItemType Directory -Path $licenses | Out-Null
+        Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\fonts\Roboto-OFL.txt') -Destination $licenses
+        Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\fonts\MaterialSymbols-LICENSE.txt') -Destination $licenses
+        [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $package.Zip)
+        $digest = (Get-FileHash -LiteralPath $package.Zip -Algorithm SHA256).Hash.ToLowerInvariant()
+        $hashStream = [System.IO.File]::Open($package.Hash, [System.IO.FileMode]::CreateNew)
+        try {
+            $writer = [System.IO.StreamWriter]::new($hashStream, [System.Text.UTF8Encoding]::new($false))
+            try { $writer.WriteLine("$digest  $([System.IO.Path]::GetFileName($package.Zip))") }
+            finally { $writer.Dispose() }
+        } finally {
+            $hashStream.Dispose()
+        }
+        Write-Output "Created $($package.Zip) and $($package.Hash)"
+    } finally {
+        Remove-Item -LiteralPath $stage -Recurse -Force
+    }
+}
+Write-Warning 'This is a preview package. Review third-party license notices, clean-machine behavior, and signing before distribution.'

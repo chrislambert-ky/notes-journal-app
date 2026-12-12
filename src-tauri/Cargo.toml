@@ -1,0 +1,23 @@
+[package]
+name = "notes-journal-tauri"
+version = "0.1.0"
+description = "Notes Journal Tauri application"
+authors = ["Notes Journal"]
+edition = "2021"
+
+[lib]
+name = "notes_journal_tauri"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+notes-journal-app = { path = ".." }
+serde = { version = "1", features = ["derive"] }
+tauri = { version = "2", features = ["tray-icon"] }
+tauri-plugin-dialog = "2"
+
+[dev-dependencies]
+tempfile = "3"

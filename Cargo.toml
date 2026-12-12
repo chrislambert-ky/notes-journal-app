@@ -1,0 +1,25 @@
+[package]
+name = "notes-journal-app"
+version = "0.1.0"
+edition = "2021"
+
+[workspace]
+members = ["src-tauri"]
+default-members = [".", "src-tauri"]
+resolver = "2"
+
+[lib]
+name = "notes_journal_app"
+path = "src/lib.rs"
+
+[dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+csv = "1"
+serde_json = "1"
+
+[target.'cfg(windows)'.dependencies]
+sha2 = "0.10"
+windows-sys = { version = "0.61", features = ["Win32_Security_Authorization", "Win32_Storage_FileSystem", "Win32_System_Threading", "Win32_UI_WindowsAndMessaging"] }
+
+[dev-dependencies]
+tempfile = "3"

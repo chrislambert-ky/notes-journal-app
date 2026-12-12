@@ -235,41 +235,27 @@ consistent and covered by tests.
 
 ## 7. Development milestones
 
-**Current implementation status:** The Rust/egui desktop shell, Milestone 1 file
-operations, and Milestone 2 navigation tree and content-search logic are implemented.
-The template editor, source/preview modes, and Source-mode formatting toolbar are
-implemented. Project settings and switching are implemented. TXT and CSV files
-can be opened and edited; CSV has an editable table. Automated
-tests cover storage, navigation, formatting, highlighting, shortcuts, projects,
-and template validation. Automatic note recovery and Windows notification-area
-support are also implemented and covered by focused automated tests; tray reopen
-and normal close were manually checked in an isolated copy.
-The window, journal-folder picker, and navigation
-tree have been manually verified. The template editor has been opened and its files
-loaded. The source editor layout, filename/folder button, and formatting toolbar
-have been visually checked with an existing note, without editing it. Search
-behavior, template saving, opening the folder in Explorer, and preview rendering
-still need verification. The menu layout, refreshed buttons, Markdown
-syntax colors, Ctrl+B shortcut, and stable Source/Preview toolbar positioning have
-been visually checked; long-note scrolling still needs a direct interaction test.
-The formatting toolbar and navigation icons use Google Material Symbols Rounded
-with Roboto for interface text; the Source layout has been visually inspected, while mode switching and
-narrow-window overflow still need a direct check after this refresh.
-The
-compact blue/gray theme, smaller buttons, folder/file icons, arrow-free rows, and
-denser navigation pane have been visually reviewed; the yellow unsaved indicator
-and preview surface still need review.
-Milestone 2 UI verification and WYSIWYG editing remain planned. Milestone 4 is
-partially implemented but portable distribution is not release-ready.
+**Current implementation status:** The Tauri desktop app supports journal file
+operations, navigation and search, project settings, templates, source/preview
+editing, and an editable CSV table. It includes note recovery and a Windows tray.
+Storage and recovery have automated tests; remaining desktop interactions, tray
+behavior, and clean-machine operation need further verification. WYSIWYG editing
+remains planned, and portable distribution is not release-ready.
+An isolated Tauri release-build check verified creating a project folder, switching
+projects, creating a CSV, and checkpointing an unsaved CSV edit before switching;
+the original CSV remained unchanged. Restoring that draft and tray-driven switching
+still need interactive verification.
 
 ### Milestone 1 — Core local journaling (in progress)
 
-- [x] Create the Windows desktop application shell using Rust and egui.
+- [x] Create the Windows desktop application shell using Tauri.
 - [x] Let the user select and persist a journal root folder.
 - [x] Create the `YYYY\MM\DD.md` path and any missing directories.
 - [x] Create a daily note from the daily template when it does not exist.
 - [x] Open and edit existing Markdown notes.
 - [x] Add a new entry using the entry template without losing existing content.
+- [x] Open or create today's Markdown note for the active project at startup,
+  restoring its unsaved draft if present.
 - [x] Launch the desktop UI and verify journal-folder selection.
 - [ ] Manually test note creation, editing, saving, and save/close behavior.
 
@@ -285,6 +271,9 @@ expected text. Automated storage tests pass; manual desktop verification remains
   contents or extension.
 - [x] Support creating a daily `.txt` note and adding entries; keep Markdown as the
   default for new notes unless the user chooses otherwise.
+- [x] Add a sidebar + menu for creating or opening today's Markdown, TXT, or CSV
+  note; new daily CSV files use configurable default headings, with `[]` to opt
+  into an empty CSV.
 - [ ] Manually verify `.txt` notes appear in the correct date folders and remain
   unchanged when opened, edited, and saved.
 - [x] Discover and show `.csv` files in their existing project folders without
@@ -365,6 +354,9 @@ with column colors, without changing the journal's time-based organization.
 - [ ] Manually review the larger button styling and labels.
 - [ ] Manually verify toolbar actions and selection/caret behavior in the UI.
 - [x] Add Ctrl+B, Ctrl+I, and Ctrl+K shortcuts for Bold, Italic, and Link in Source mode.
+- [x] Add Ctrl+S, Ctrl+O, and Ctrl+Q for Save, Open, and normal Exit.
+- [x] Add Ctrl+Enter and a clock toolbar action for appending a timestamped
+  section using the active Entry template.
 - [x] Add presentation-only syntax highlighting for Markdown headings, lists,
   emphasis, links, and code in Source mode.
 - [x] Support Markdown-like syntax highlighting in `.txt` without converting or
@@ -394,23 +386,86 @@ Markdown.
 - Choose a project license and include third-party dependency notices.
 - Add app identity/version information and clear install, update, and data-location
   instructions.
-- Prepare a free, versioned Windows package for interested friends through GitHub
-  Releases, with release notes.
-- Decide whether the repository/release is public or limited to invited users, and
-  whether binaries need code signing.
+- Publish a free, versioned Windows package through GitHub Releases, with release
+  notes and a checksum.
 - Document runtime requirements and test installation and startup on a clean Windows
   environment.
 - [x] Add system-tray minimize and reopen behavior; verify it in the Windows
   desktop UI.
 - Verify that the application uses little memory while idle and exits cleanly.
 
+#### GitHub publication strategy
+
+Use GitHub as two separate channels: the repository holds source and build
+instructions; GitHub Releases holds versioned download artifacts. A Tauri desktop
+build is not a website and cannot be run by visiting a GitHub Pages URL. A
+browser-hosted edition would require the separate WebAssembly feasibility work
+listed under Later possibilities.
+
+The repository is public, so pushed commits and their history are publicly
+accessible immediately, even without a GitHub Release. Before pushing:
+
+- [ ] Review the proposed commit and Git history for personal paths, journal
+  content, settings, credentials, and other private data; run secret scanning.
+- [x] Keep the original Google Stitch exports local pending a rights review.
+- [x] Review the bundled font licenses and include their notices.
+- [x] Decide on a source license: none for now.
+- [ ] Verify the README describes the current app.
+
+1. **Prepare the repository.** Review the tracked-file list and `.gitignore`; keep
+   `Journal\`, `settings\`, recovery drafts, `.env` files, build output, and
+   generated packages out of commits. Review for secrets and ensure the README
+   distinguishes implemented behavior from roadmap items. Before a release, review
+   dependency license notices and applicable Google Stitch terms and design-asset
+   rights, and revisit the app's source license.
+2. **Add a Windows CI gate.** On pull requests and pushes, use a clean Windows
+   runner to install the locked npm dependencies and Rust toolchain, then run
+   formatting checks, shared Rust tests, Tauri tests, the frontend type-check/build,
+   and a Tauri build. CI must never package local settings or journal content.
+3. **Create a portable release candidate.** Add a dedicated Tauri packaging step
+   that stages the release executable, clean default templates, required license
+   notices, and a concise runtime/data-location README into a versioned folder.
+   Zip that folder; generate a SHA-256 checksum. Do not commit the ZIP or executable
+   to the source tree.
+4. **Test locally first.** Build from a clean checkout, inspect the archive
+   contents, then install/unpack and exercise startup, project switching, template
+   edits, note saves, recovery, and tray behavior on a clean Windows account. Confirm
+   updates preserve the user's data and that the package contains no developer
+   settings, journals, or recovery drafts. Prepare a draft/pre-release only after
+   this gate passes.
+5. **Decide audience and signing before public release.** Start with a private
+   test outside GitHub if needed; the repository is already public. Decide whether
+   to obtain code signing; if unsigned, document the publisher/SmartScreen
+   experience honestly and do not imply the app is signed.
+6. **Publish deliberately.** Use a reviewed version tag (for example `v0.1.0`),
+   human-readable release notes, the portable ZIP, and its checksum. Prefer a
+   draft release for final inspection before publishing. Keep release permissions
+   limited to the release workflow and do not place credentials or signing
+   certificates in the repository.
+
+Open decisions before the first release: app license, intended tester access, code
+signing, versioning policy, and whether the first deliverable is ZIP-only or also
+an installer. Do not publish a release until these are agreed.
+
 **Exit criteria:** an interested user can download the free versioned package,
 understand its requirements and data locations, run it without an installer where
 practical, and reopen it from the tray. The release includes the app and defaults
 but no developer/user journal data.
 
-### Milestone 5 — Monthly summaries (planned)
+### Milestone 5 — Monthly summaries (deferred; AI design undecided)
 
+- Monthly summaries are not part of the current Tauri parity/release gate. Defer
+  implementation until the AI execution model and privacy boundary are designed.
+- Keep the Notes Journal core usable without AI, an account, or a network connection.
+- Prefer an in-app provider-neutral summary workflow as the product capability;
+  treat an agent skill as optional rather than requiring users to install Copilot.
+- Decide what “skill” means before implementation: a Copilot Agent Skill for a
+  compatible host, a provider-neutral prompt/workflow bundled with the app, or
+  both. A skill package does not itself provide an AI model, credentials, or
+  permission to send journal content.
+- Define the boundary between the app and any skill/provider: selected month,
+  explicitly reviewed input notes, output format, user confirmation, and where the
+  result is saved. Never silently transmit a journal or all notes.
 - Let the user select a month and review the notes that will be included.
 - Generate a summary without modifying the source notes.
 - Save the summary as `Journal\YYYY\MM\MM-summary.md`, alongside that month's daily
@@ -422,12 +477,135 @@ but no developer/user journal data.
 **Exit criteria:** a user can review the input month, request a summary, and keep or
 discard the result without altering original journal files.
 
+**Design spike before implementation:** gather representative summary examples;
+compare direct provider integration, local-model support, and optional Copilot
+Agent Skill workflows; document data flow, credential storage, cancellation and
+error behavior, and whether a companion skill should ship separately. Re-estimate
+this milestone after the spike. This uncertainty does not block the Tauri desktop
+migration or the first non-AI release.
+
+### Milestone 6 — Tauri desktop app (in progress)
+
+Tauri is the sole supported interface. Preserve compatibility with existing
+settings, journals, and recovery drafts while completing workflow and data-safety
+validation.
+
+The optional, untracked Google Stitch exports in
+`Google-Stitch-Screens\stitch_notes_journal\` are visual references for the Tauri
+interface. They are kept local pending a rights review:
+
+- `notes_journal_design_system.md` — colors, typography, spacing, and interaction
+  guidance.
+- `notes_journal_main_workspace\code.html` — main workspace.
+- `notes_journal_application_settings\code.html` — application settings.
+- `notes_journal_csv_table_editor\code.html` — CSV table editor.
+- `notes_journal_template_editor\code.html` — template editor.
+- `notes_journal_search_recovery_drafts\code.html` — search and recovery drafts.
+- `notes_journal_unsaved_changes_dialog\code.html` — unsaved-changes dialog.
+
+These are design references, not production-ready frontend components. The HTML
+prototypes load Tailwind CSS and fonts from external CDNs; replace those runtime
+dependencies with locally built and bundled assets for the offline, local-first app.
+
+#### Feature coverage to preserve beyond the mockups
+
+The screens cover the main workspace, project settings, templates, CSV table,
+search/recovery-draft list, and a save/discard/cancel dialog. They are static
+prototypes, so visible controls still need real behavior. The following current or
+planned requirements are not shown, or are only suggested, and must not be lost
+during the transition:
+
+- **File menu and keyboard workflows:** Open an existing file, normal Exit, discard
+  note changes and reload from disk, and the `Ctrl+O`/`Ctrl+Q` shortcuts. The
+  mockups show Save and some editor shortcuts, but not these complete flows.
+- **Draft safety:** automatic recovery cadence, draft restoration after restart,
+  preserving drafts on note/project switches, explicit note-discard behavior, and
+  blocking navigation/exit when a recovery write fails. The draft list is shown,
+  but these lifecycle/error states are not.
+- **External file conflicts:** prevent saving over a note changed or removed outside
+  the app, while retaining the user's in-app edits and clearly reporting the issue.
+- **Confirmations and validation:** confirm project removal without deleting its
+  folder, confirm selected CSV row/column deletion, enforce at least one remaining
+  project and CSV column, and show malformed-CSV and file/settings/template
+  read/write errors. The template screen shows placeholder validation, but not all
+  of these cases.
+- **Create/open details:** the add-today action must offer the supported Markdown,
+  TXT, and CSV workflows; preserve existing files; apply project templates and
+  configured CSV headers only to newly created files; and keep Add entry's
+  immediate-save behavior.
+- **Windows lifecycle:** native tray reopen and Open/Exit actions, normal close,
+  and the fallback if tray startup fails. A settings toggle alone does not specify
+  these interactions.
+- **Important UI states:** empty journal, no search matches, invalid/missing
+  folders, save/recovery failures, malformed files, narrow-window layout, and
+  scrolling through long notes need explicit designs and validation.
+- **Unrepresented future work:** the WYSIWYG Markdown editor is not in these
+  screens. The tree includes a monthly-summary filename, but no generation/review
+  flow, provider opt-in, or external-data disclosure; keep these as planned work,
+  not implied current functionality.
+
+- [x] Record the Stitch design system and screen exports as the UI reference.
+- [x] Record functional coverage gaps to check during Tauri implementation.
+- [x] Choose React, TypeScript, and Vite for the Tauri v2 app.
+- [x] Retire the eframe interface and its build and packaging paths.
+- [x] Expose shared Rust storage operations through Tauri commands for workspace
+  loading, note opening/creation, searching, recovery checkpoints, saving, and
+  timestamped entries.
+- [x] Build the first Stitch-styled workspace slice with Markdown/TXT/CSV source
+  editing, Markdown preview and formatting, search, note creation, saving, and
+  recovery checkpoints.
+- [x] Port project settings and switching, configured daily CSV headers, and
+  remembered word-wrap preference.
+- [x] On project switch, open its newest daily Markdown note; create today's
+  Markdown note only when the project has no daily Markdown files.
+- [x] Port global and project-specific template editing, placeholder validation,
+  and isolated project template copies.
+- [x] Add explicit note discard/reload with recovery-draft verification.
+- [x] Port CSV Table mode with editable cells and headers, filtering, view-only
+  sorting, column resizing, and confirmed row/column removal.
+- [x] Add presentation-only Markdown/TXT and CSV Source highlighting.
+- [x] Add Windows tray minimize/reopen and explicit Exit behavior with a taskbar
+  fallback if tray startup fails.
+- [x] Replace browser-native confirmations for project removal, CSV deletion,
+  note discard, settings/template discard, and exit with a shared Stitch-styled
+  confirmation dialog.
+- [x] Serialize Tauri recovery writes, preserve newer edits during checkpoints, and
+  remove reverted drafts only when the on-disk note has not changed.
+- [x] Stage note saves before replacing the original; expose exit confirmations
+  while settings or templates are open.
+- [x] Port Markdown/TXT/CSV open, create, edit, and save; Markdown preview and
+  formatting; note search, timestamped entries, explicit discard/reload, and
+  recovery-draft checkpoints using the existing storage formats.
+- [ ] Complete remaining empty/error states using the Stitch screens as visual
+  guidance.
+- [ ] Manually verify Tauri close, minimize-to-tray, tray reopen, and Exit behavior.
+- [ ] Verify checkpoint recovery and exit confirmations, including tray Exit, on a
+  clean Windows account using disposable journals.
+- [x] Bundle frontend styles, fonts, and icons locally.
+- [ ] Verify normal operation without network access.
+- [ ] Capture polished screenshots of the running Tauri app (workspace, settings,
+  templates, and CSV table) and embed them in the README using repository-local
+  image files.
+- [ ] Validate Tauri workflows and data safety against the documented requirements.
+
+**Exit criteria:** the Tauri app provides the current core workflows, retains
+compatibility with existing settings and journal files, recovers unsaved drafts,
+and runs with all UI assets bundled locally.
+
 ### Later possibilities
 
 - Additional AI providers and AI-assisted help developing thoughts.
 - Additional templates and shortcuts.
 - A keyboard shortcut to bring Notes Journal to the foreground; decide whether it
   should work system-wide and how it should be configured.
+- **Investigate a browser-hosted edition:** assess compiling the shared Rust
+  storage/application core to `wasm32-unknown-unknown` and serving a separate
+  web frontend at a URL. Tauri itself runs inside its desktop WebView and is not
+  the browser deployment target. A web edition would need browser-compatible file
+  access and persistence in place of native filesystem, Explorer, and tray
+  operations; verify permissions, data privacy, offline behavior, and whether a
+  backend is needed before committing to this direction. Start with a technical
+  feasibility spike rather than promising feature parity.
 
 These are beyond the milestones above and are not required for the initial release.
 
@@ -452,9 +630,9 @@ implementation, focused tests, and basic polish for each milestone.
 - One experienced developer working full-time on a Windows-only first release.
 - The app uses local files, with no synchronization, accounts, or mobile version.
 - The monthly summary milestone supports one AI provider initially; the summary
-  examples and provider have not yet been selected.
-- eframe/egui is selected for the initial UI; the WYSIWYG Markdown editor is not yet
-  selected.
+  examples, provider, and skill relationship have not yet been selected. Treat
+  this as an estimate assumption, not a decided architecture.
+- Tauri is selected for the UI; the WYSIWYG Markdown editor is not yet selected.
 - The WYSIWYG mode is the largest uncertainty. Preserving unsupported Markdown
   through visual edits may require a constrained editor, specialized parsing, or a
   prototype before the approach is clear.
@@ -469,10 +647,11 @@ implementation, focused tests, and basic polish for each milestone.
 
 - Preserve existing files and content when opening, editing, or adding entries.
 - Automatically checkpoint unsaved Markdown, TXT, and CSV note edits, retain
-  drafts across note and project switches, and restore the open note at startup
-  without overwriting the original file. Offer explicit note-discard confirmation.
-  Drafts are plaintext in application settings; edits since the latest checkpoint
-  may be lost in a crash. Template and settings changes still prompt on exit.
+  drafts across note and project switches, and open today's Markdown note for the
+  active project at startup without overwriting existing files. Other drafts remain
+  available in the sidebar. Offer explicit note-discard confirmation. Drafts are
+  plaintext in application settings; edits since the latest checkpoint may be lost
+  in a crash. Template and settings changes still prompt on exit.
 - Report file, settings, and template errors clearly.
 - Keep journal data in plain Markdown, text, or CSV with no required proprietary
   format.
@@ -492,17 +671,22 @@ implementation, focused tests, and basic polish for each milestone.
 
 ## 10. Decisions to make before implementation
 
-1. **Chosen for the initial development build:** use Rust with eframe/egui for a
-   desktop window without an embedded WebView. A WinUI prototype is not planned.
+1. **Chosen:** use Tauri with React and TypeScript for the desktop interface.
 2. Does portable mode mean a single executable or an application folder containing
    the executable and `settings` directory?
 3. What should happen if the app folder is read-only or moved?
 4. Should the editor save continuously, on an explicit action, or both?
 5. What are acceptable startup-time and idle-memory targets?
-6. For monthly summaries, which AI providers and local-only options should be
-   supported?
+6. For monthly summaries, should AI run through an in-app provider integration, an
+   optional local model, a companion agent skill, or a combination? Which providers
+   and local-only options should be supported?
 7. Which Markdown editor component or approach can provide WYSIWYG editing while
    preserving unsupported Markdown and keeping the app lightweight?
 8. Which software license should cover the app and its source repository?
 9. Should Windows release binaries be code-signed, and what repository visibility
    and GitHub release cadence are desired?
+10. **Chosen:** React and TypeScript; the Google Stitch exports remain design
+    references rather than production components.
+11. If a companion monthly-summary skill is offered, should it be a Copilot Agent
+    Skill for compatible hosts, or a provider-neutral prompt/workflow distributed
+    alongside the app?

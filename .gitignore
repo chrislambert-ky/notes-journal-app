@@ -1,9 +1,15 @@
 # Rust build and profiling output
 /target/
 /.cargo-target/
+/src-tauri/target/
+/src-tauri/gen/schemas/
 /node_modules/
 /web/node_modules/
 /web/dist/
+/Google-Stitch-Screens/
+*.rs.bk
+rustc-ice-*.txt
+*.tsbuildinfo
 *.profraw
 *.pdb
 
@@ -21,6 +27,8 @@
 # Private app data and recovery state
 /Journal/
 /settings/
+/.notes-journal-portable
+**/settings/settings.json
 **/settings/session.json
 **/settings/recovery/
 
@@ -33,8 +41,13 @@
 .env
 .env.*
 !.env.example
+.envrc
 *.local
 secrets/
+*.key
+*.pem
+*.p12
+*.pfx
 
 # Editor and IDE state
 .idea/
