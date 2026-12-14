@@ -145,8 +145,10 @@ For a Windows x64 portable ZIP preview, run:
 .\scripts\package-portable.ps1
 ```
 
-The script creates `dist\notes-journal-tauri.zip` and a SHA-256 checksum. It
-includes the executable and font licenses, not personal settings or journals;
+The script creates `dist\notes-journal-<version>-windows-x64.zip` and a SHA-256
+checksum. It
+includes the executable, font licenses, and the WebView2 SDK license, not personal
+settings or journals;
 starter templates are created on first run. It refuses to overwrite existing
 output. To build elsewhere, pass `-OutputDirectory <folder>`. Clean-machine
 testing and third-party dependency notices remain release prerequisites.

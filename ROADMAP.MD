@@ -418,15 +418,14 @@ accessible immediately, even without a GitHub Release. Before pushing:
    distinguishes implemented behavior from roadmap items. Before a release, review
    dependency license notices and applicable Google Stitch terms and design-asset
    rights, and revisit the app's source license.
-2. **Verify the Windows CI gate.** The workflow runs on pull requests and pushes
-   using locked npm dependencies, Rust formatting and workspace tests, frontend
-   tests and build, and a Windows Tauri build. Confirm a successful GitHub-hosted
-   run before relying on it; it does not package or publish a release.
-3. **Create a portable release candidate.** Add a dedicated Tauri packaging step
-   that stages the release executable, clean default templates, required license
-   notices, and a concise runtime/data-location README into a versioned folder.
-   Zip that folder; generate a SHA-256 checksum. Do not commit the ZIP or executable
-   to the source tree.
+2. **Windows CI gate.** The workflow runs on pull requests and pushes using locked
+   npm dependencies, Rust formatting and workspace tests, frontend tests and
+   build, and a Windows Tauri build. A GitHub-hosted run passed for commit
+   `c6d5004`; it does not package or publish a release.
+3. **Create a portable release candidate.** The Tauri packaging script produces a
+   versioned ZIP and SHA-256 checksum with the executable, portable marker, user
+   instructions, and some license notices. Complete the third-party notices before
+   distributing it. Do not commit the ZIP or executable to the source tree.
 4. **Test locally first.** Build from a clean checkout, inspect the archive
    contents, then install/unpack and exercise startup, project switching, template
    edits, note saves, recovery, and tray behavior on a clean Windows account. Confirm
@@ -435,8 +434,10 @@ accessible immediately, even without a GitHub Release. Before pushing:
    this gate passes. An isolated checkout passed the automated tests and built a
    preview ZIP with the expected entries and a matching checksum on the existing
    development machine. A clean-Windows test found a Ctrl+Enter focus issue;
-   the tester confirmed the fix in a subsequent private preview. Complete and
-   record the remaining clean-Windows workflow and update checks.
+   the tester confirmed the fix in a subsequent private preview. The tester also
+   reported successful note save/reopen, project switching, draft recovery,
+   tray reopen/exit, and replacing the executable while preserving test data.
+   Upgrading between different app versions has not yet been tested.
 5. **Decide audience and signing before public release.** Start with a private
    test outside GitHub if needed; the repository is already public. Decide whether
    to obtain code signing; if unsigned, document the publisher/SmartScreen
@@ -462,6 +463,9 @@ The initial automated Rust notices included placeholder copyright holders for
 some dependencies, so those entries need their actual upstream notices before
 distribution. For the MPL-2.0 `option-ext` runtime dependency, include the
 license and identify its [versioned source](https://crates.io/crates/option-ext/0.2.0).
+The Windows build also statically links the WebView2 loader. Its bundled library
+matches the Microsoft WebView2 SDK 1.0.3800.47 by SHA-256; the SDK's license
+notice is included in preview packages.
 
 **Exit criteria:** an interested user can download the free versioned package,
 understand its requirements and data locations, run it without an installer where

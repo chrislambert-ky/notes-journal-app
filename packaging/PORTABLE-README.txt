@@ -17,5 +17,5 @@ Windows sessions against the same settings or recovery folder.
 
 Project and recovery paths can be absolute. Moving the folder after configuring
 projects may require updating paths; do not move it with unrecovered drafts.
-This preview has not passed clean-machine or public-distribution review. Only
-font licenses are included; third-party dependency notices remain to be reviewed.
+This preview has not passed clean-machine or public-distribution review. Font and
+WebView2 SDK licenses are included; other dependency notices remain to be reviewed.

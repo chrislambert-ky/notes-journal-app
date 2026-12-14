@@ -24,7 +24,7 @@ if ($tauriConfig.version -ne $version -or $webPackage.version -ne $version) {
     throw 'The Rust, Tauri configuration, and web package versions must match.'
 }
 
-$packages = @(@{ Name = 'notes-journal-tauri'; Binary = 'notes-journal-tauri.exe' })
+$packages = @(@{ Name = "notes-journal-$version-windows-x64"; Binary = 'notes-journal-tauri.exe' })
 foreach ($package in $packages) {
     $package.Zip = Join-Path $dist "$($package.Name).zip"
     $package.Hash = "$($package.Zip).sha256"
@@ -59,6 +59,7 @@ foreach ($package in $packages) {
         New-Item -ItemType Directory -Path $licenses | Out-Null
         Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\fonts\Roboto-OFL.txt') -Destination $licenses
         Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\fonts\MaterialSymbols-LICENSE.txt') -Destination $licenses
+        Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\WebView2-SDK-LICENSE.txt') -Destination $licenses
         [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $package.Zip)
         $digest = (Get-FileHash -LiteralPath $package.Zip -Algorithm SHA256).Hash.ToLowerInvariant()
         $hashStream = [System.IO.File]::Open($package.Hash, [System.IO.FileMode]::CreateNew)
