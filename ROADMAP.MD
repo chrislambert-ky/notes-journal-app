@@ -418,10 +418,10 @@ accessible immediately, even without a GitHub Release. Before pushing:
    distinguishes implemented behavior from roadmap items. Before a release, review
    dependency license notices and applicable Google Stitch terms and design-asset
    rights, and revisit the app's source license.
-2. **Add a Windows CI gate.** On pull requests and pushes, use a clean Windows
-   runner to install the locked npm dependencies and Rust toolchain, then run
-   formatting checks, shared Rust tests, Tauri tests, the frontend type-check/build,
-   and a Tauri build. CI must never package local settings or journal content.
+2. **Verify the Windows CI gate.** The workflow runs on pull requests and pushes
+   using locked npm dependencies, Rust formatting and workspace tests, frontend
+   tests and build, and a Windows Tauri build. Confirm a successful GitHub-hosted
+   run before relying on it; it does not package or publish a release.
 3. **Create a portable release candidate.** Add a dedicated Tauri packaging step
    that stages the release executable, clean default templates, required license
    notices, and a concise runtime/data-location README into a versioned folder.
@@ -432,7 +432,11 @@ accessible immediately, even without a GitHub Release. Before pushing:
    edits, note saves, recovery, and tray behavior on a clean Windows account. Confirm
    updates preserve the user's data and that the package contains no developer
    settings, journals, or recovery drafts. Prepare a draft/pre-release only after
-   this gate passes.
+   this gate passes. An isolated checkout passed the automated tests and built a
+   preview ZIP with the expected entries and a matching checksum on the existing
+   development machine. A clean-Windows test found a Ctrl+Enter focus issue;
+   the tester confirmed the fix in a subsequent private preview. Complete and
+   record the remaining clean-Windows workflow and update checks.
 5. **Decide audience and signing before public release.** Start with a private
    test outside GitHub if needed; the repository is already public. Decide whether
    to obtain code signing; if unsigned, document the publisher/SmartScreen
@@ -443,9 +447,21 @@ accessible immediately, even without a GitHub Release. Before pushing:
    limited to the release workflow and do not place credentials or signing
    certificates in the repository.
 
-Open decisions before the first release: app license, intended tester access, code
-signing, versioning policy, and whether the first deliverable is ZIP-only or also
-an installer. Do not publish a release until these are agreed.
+The planned first release is an unsigned Windows x64 portable ZIP, version
+`v0.1.0`, marked as a pre-release. The owner confirmed rights to distribute the
+Stitch-based interface; the original exports remain local. No project source
+license has been selected. Finish the notice and testing gates before publishing.
+
+The Windows-filtered Rust dependency metadata includes MPL-2.0 and Unicode-3.0
+licenses, among others. The MPL-2.0 crate `option-ext` appears in the Windows
+runtime dependency tree. This inventory also includes build and test dependencies;
+identify what is redistributed and review its obligations before preparing
+third-party notices. The frontend production lockfile entries are predominantly
+MIT-licensed. License metadata alone is not a completed compliance review.
+The initial automated Rust notices included placeholder copyright holders for
+some dependencies, so those entries need their actual upstream notices before
+distribution. For the MPL-2.0 `option-ext` runtime dependency, include the
+license and identify its [versioned source](https://crates.io/crates/option-ext/0.2.0).
 
 **Exit criteria:** an interested user can download the free versioned package,
 understand its requirements and data locations, run it without an installer where

@@ -131,6 +131,7 @@ function App() {
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [status, setStatus] = useState("Opening today's note…");
   const [busy, setBusy] = useState(false);
+  const [entryFocusPath, setEntryFocusPath] = useState<string | null>(null);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
   const [fileMenuOpen, setFileMenuOpen] = useState(false);
   const [projectMenuOpen, setProjectMenuOpen] = useState(false);
@@ -166,6 +167,21 @@ function App() {
     [currentKind, note?.contents],
   );
   const trayMenuKey = JSON.stringify([workspace?.projects, workspace?.activeProject]);
+
+  useEffect(() => {
+    if (busy || !entryFocusPath) return;
+    const editor = editorRef.current;
+    if (
+      editor && note?.path === entryFocusPath && mode === "source" &&
+      document.hasFocus() &&
+      (document.activeElement === document.body || document.activeElement === editor)
+    ) {
+      editor.focus();
+      editor.setSelectionRange(editor.value.length, editor.value.length);
+      editor.scrollTop = editor.scrollHeight;
+    }
+    setEntryFocusPath(null);
+  }, [busy, entryFocusPath, mode, note?.path]);
 
   useEffect(() => {
     if (!fileMenuOpen) return;
@@ -591,7 +607,7 @@ function App() {
     }
   }, [busy, checkpointNow, note, refreshWorkspace]);
 
-  const addEntry = useCallback(async () => {
+  const addEntry = useCallback(async (restoreEditorFocus = false) => {
     if (!note || currentKind === "csv" || busy) return;
     setBusy(true);
     try {
@@ -612,6 +628,7 @@ function App() {
         conflict: false,
       });
       checkpoint.current.contents = result.contents;
+      if (restoreEditorFocus) setEntryFocusPath(current.path);
       setStatus(result.recoveryWarning ?? "Entry added and saved.");
       await refreshWorkspace();
     } catch (error) {
@@ -982,7 +999,7 @@ function App() {
       void requestExit();
     } else if (event.key === "Enter" && currentKind !== "csv") {
       event.preventDefault();
-      void addEntry();
+      void addEntry(target === editorRef.current);
     }
   }, [addEntry, chooseFile, currentKind, requestExit, save, settingsOpen, templateData]);
 

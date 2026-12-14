@@ -136,6 +136,8 @@ npm test --prefix web
 ```
 
 The frontend test command requires Node.js 22.6 or newer.
+The Windows CI workflow runs these tests, checks formatting, and builds the
+frontend and Tauri app; it does not publish releases.
 
 For a Windows x64 portable ZIP preview, run:
 
@@ -207,7 +209,8 @@ cannot start, the app reports the error and minimizes to the taskbar instead.
    an existing Markdown, TXT, or CSV file. Keyboard shortcuts: **Ctrl+O** opens a
    file, **Ctrl+S** saves current note/template/settings changes, and **Ctrl+Q**
    exits through the normal save-checking workflow. **Ctrl+Enter** appends a new
-   section using the active project's Entry template.
+   section using the active project's Entry template; when used in the source
+   editor, it returns the cursor to the end of the new entry.
    To customize default columns for newly created daily CSV files, add this
    property to the existing `settings\settings.json` object:
 
