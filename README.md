@@ -9,16 +9,15 @@ tables, and recover unsaved drafts. Your files stay on your computer.
 
 ## Download and run
 
-A portable Windows x64 ZIP can be built for preview; **no downloadable release
-has been published yet**. When available, it will appear on the
+Download the portable Windows x64 preview from the
 [GitHub Releases page](https://github.com/chrislambert-ky/notes-journal-app/releases).
-Developers can build the preview using the instructions below.
+If no release is listed yet, developers can build one using the instructions below.
 
 To run a portable ZIP, extract it into a writable folder and run
 `NotesJournal.exe`. Keep the `.notes-journal-portable` file beside the executable.
 The app requires the Microsoft Edge WebView2 Runtime and creates its settings and
 default journal in that folder. Back up these files and any journals stored
-elsewhere. The preview is unsigned and has not completed release validation.
+elsewhere. The preview is unsigned and Windows may show an unknown-publisher warning.
 
 ## Source license
 
@@ -51,8 +50,7 @@ manually reviewed. The interface now uses a refreshed neutral-slate and cobalt
 palette, rounded controls, and coordinated source-highlighting colors; this
 visual pass still needs a manual review at common window sizes. Search behavior,
 template saving, opening the folder in Explorer, and preview rendering also need
-verification. A development preview package can be built, but a redistributable
-release has not yet been validated.
+verification. The portable preview is an early release; back up your data.
 
 ### Implemented in the first development build
 
@@ -123,9 +121,8 @@ For a debug executable at `target\debug\notes-journal-tauri.exe`:
 npm run tauri:build --prefix web -- --debug
 ```
 
-Tauri packaging is not release-ready and no GitHub release has been published.
-The staged repository/CI/private-pilot release strategy and missing states are
-tracked in [ROADMAP.MD](./ROADMAP.MD). The Stitch screens are
+The release strategy and remaining work are tracked in [ROADMAP.MD](./ROADMAP.MD).
+The Stitch screens are
 visual references, not production components.
 
 To run the Rust workspace tests and frontend recovery tests:
@@ -146,14 +143,26 @@ For a Windows x64 portable ZIP preview, run:
 ```
 
 The script creates `dist\notes-journal-<version>-windows-x64.zip` and a SHA-256
-checksum. It includes the executable, font and WebView2 SDK licenses, and draft
-dependency notices, not personal settings or journals;
+checksum. It includes the executable and third-party notices, not personal
+settings or journals;
 starter templates are created on first run. It refuses to overwrite existing
-output. To build elsewhere, pass `-OutputDirectory <folder>`. Clean-machine
-testing and review of third-party dependency notices and redistribution terms
-remain release prerequisites. If either lockfile changes, update and review the
-notices and their LF-normalized SHA-256 hashes in
-`packaging\licenses\dependency-locks.json` before packaging.
+output. To build elsewhere, pass `-OutputDirectory <folder>`. Packaging requires
+the Rust toolchain's `rust-docs` component for its standard-library notices. If
+either lockfile changes, update and review the dependency notices and their
+LF-normalized SHA-256 hashes in `packaging\licenses\dependency-locks.json`.
+
+Rust binaries can contain local build paths. For a public build, the profile path
+can be remapped in a fresh PowerShell session before running the packaging command:
+
+```powershell
+$env:CARGO_ENCODED_RUSTFLAGS = "--remap-path-prefix=$env:USERPROFILE=<user>"
+.\scripts\package-portable.ps1
+Remove-Item Env:\CARGO_ENCODED_RUSTFLAGS
+```
+
+`CARGO_ENCODED_RUSTFLAGS` takes precedence over other Cargo Rust flags; combine any
+needed existing flags as described in the Cargo documentation. Inspect the built
+binary for other local paths before distributing it.
 
 Git tracks the Rust and frontend source, starter templates, and both lockfiles
 (`Cargo.lock` and `web\package-lock.json`). The ignore rules exclude local

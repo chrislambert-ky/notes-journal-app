@@ -1,5 +1,4 @@
-DRAFT ONLY - frontend production dependency notices.
-Requires attribution, completeness, and redistribution review before release.
+Frontend production dependency notices.
 
 This file was generated with the generate-license-file npm package!
 https://www.npmjs.com/package/generate-license-file

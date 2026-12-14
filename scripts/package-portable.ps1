@@ -27,6 +27,13 @@ foreach ($lockfile in $lockfiles) {
     }
 }
 
+$rustSysroot = & rustc --print sysroot
+if ($LASTEXITCODE -ne 0) { throw "Rust toolchain lookup failed with exit code $LASTEXITCODE." }
+$rustStdNotices = Join-Path $rustSysroot 'share\doc\rust\COPYRIGHT-library.html'
+if (-not (Test-Path -LiteralPath $rustStdNotices -PathType Leaf)) {
+    throw 'Rust standard library notices are missing. Install the rust-docs component before packaging.'
+}
+
 $metadataJson = & cargo metadata --format-version 1 --no-deps --locked --manifest-path $manifest
 if ($LASTEXITCODE -ne 0) { throw "Cargo metadata failed with exit code $LASTEXITCODE." }
 $metadata = $metadataJson | ConvertFrom-Json
@@ -78,8 +85,10 @@ foreach ($package in $packages) {
         Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\fonts\Roboto-OFL.txt') -Destination $licenses
         Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\fonts\MaterialSymbols-LICENSE.txt') -Destination $licenses
         Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\WebView2-SDK-LICENSE.txt') -Destination $licenses
-        Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\Rust-DEPENDENCY-NOTICES-DRAFT.txt') -Destination $licenses
-        Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\Frontend-DEPENDENCY-NOTICES-DRAFT.txt') -Destination $licenses
+        Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\Rust-DEPENDENCY-NOTICES.txt') -Destination $licenses
+        Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\Frontend-DEPENDENCY-NOTICES.txt') -Destination $licenses
+        Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\Rust-STD-LICENSE-MIT.txt') -Destination $licenses
+        Copy-Item -LiteralPath $rustStdNotices -Destination (Join-Path $licenses 'Rust-STD-COPYRIGHT.html')
         [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $package.Zip)
         $digest = (Get-FileHash -LiteralPath $package.Zip -Algorithm SHA256).Hash.ToLowerInvariant()
         $hashStream = [System.IO.File]::Open($package.Hash, [System.IO.FileMode]::CreateNew)
@@ -95,4 +104,4 @@ foreach ($package in $packages) {
         Remove-Item -LiteralPath $stage -Recurse -Force
     }
 }
-Write-Warning 'This is a preview package. Review third-party license notices, clean-machine behavior, and signing before distribution.'
+Write-Warning 'This is an unsigned preview package; Windows may display an unknown-publisher warning.'

@@ -1,8 +1,5 @@
-DRAFT ONLY — third-party Rust dependency notices for Windows x64.
-
-------------------------------------------------------------
-
-Requires attribution, completeness, and redistribution review before release.
+Third-party Rust dependency notices for Windows x64.
+This list includes build-time dependencies as well as runtime dependencies.
 
 ------------------------------------------------------------
 

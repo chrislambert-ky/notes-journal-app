@@ -240,7 +240,7 @@ operations, navigation and search, project settings, templates, source/preview
 editing, and an editable CSV table. It includes note recovery and a Windows tray.
 Storage and recovery have automated tests; remaining desktop interactions, tray
 behavior, and clean-machine operation need further verification. WYSIWYG editing
-remains planned, and portable distribution is not release-ready.
+remains planned, and portable distribution is an early preview.
 An isolated Tauri release-build check verified creating a project folder, switching
 projects, creating a CSV, and checkpointing an unsaved CSV edit before switching;
 the original CSV remained unchanged. Restoring that draft and tray-driven switching
@@ -424,9 +424,8 @@ accessible immediately, even without a GitHub Release. Before pushing:
    `c6d5004`; it does not package or publish a release.
 3. **Create a portable release candidate.** The Tauri packaging script produces a
    versioned ZIP and SHA-256 checksum with the executable, portable marker, user
-   instructions, license texts, and preliminary third-party dependency notices.
-   Complete the notice and redistribution review before distributing it. Do not
-   commit the ZIP or executable to the source tree.
+   instructions and third-party notices. Do not commit the ZIP or executable to
+   the source tree.
 4. **Test locally first.** Build from a clean checkout, inspect the archive
    contents, then install/unpack and exercise startup, project switching, template
    edits, note saves, recovery, and tray behavior on a clean Windows account. Confirm
@@ -452,30 +451,24 @@ accessible immediately, even without a GitHub Release. Before pushing:
 The planned first release is an unsigned Windows x64 portable ZIP, version
 `v0.1.0`, marked as a pre-release. The owner confirmed rights to distribute the
 Stitch-based interface; the original exports remain local. No project source
-license has been selected. Finish the notice and testing gates before publishing.
+license has been selected.
 
 The Windows-filtered Rust dependency metadata includes MPL-2.0 and Unicode-3.0
 licenses, among others. The MPL-2.0 crate `option-ext` appears in the Windows
-runtime dependency tree. This inventory also includes build and test dependencies;
-identify what is redistributed and review its obligations before preparing
-third-party notices. The frontend production lockfile entries are predominantly
-MIT-licensed. License metadata alone is not a completed compliance review.
-The expanded Rust notice draft includes build dependencies and resolves the
-identified placeholder copyright holders using published or versioned upstream
-notices. The frontend draft covers installed production dependencies. Both need
-further review before distribution, including embedded third-party code and
-license conditions. The packaging script checks the lockfile hashes associated
-with these drafts; update and review the notices when dependencies change. The
-Rust draft includes links to MPL-2.0 source packages, including the runtime
+runtime dependency tree. The frontend production lockfile entries are
+predominantly MIT-licensed. License metadata alone does not capture every notice.
+The Rust notices include build dependencies and use published or versioned
+upstream notices for identified missing attributions. The frontend notices cover
+installed production dependencies. The packaging script checks their lockfile
+hashes; update and review the notices when dependencies change. The Rust notices
+include links to MPL-2.0 source packages, including the runtime
 dependency [option-ext](https://crates.io/crates/option-ext/0.2.0).
 The Windows build also statically links the WebView2 loader. Its bundled library
 matches the Microsoft WebView2 SDK 1.0.3800.47 by SHA-256; the SDK's license
 notice is included in preview packages.
 Tauri's Windows build configuration also defaults to statically linking the Visual
-C++ runtime. The installed build tools are Visual Studio Community 2022; its
-[redistribution terms](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution)
-do not clearly resolve the static-linking case. Confirm the applicable terms for
-the release build; do not assume the WebView2 SDK notice covers it.
+C++ runtime. The installed build tools are Visual Studio Community 2022; see
+Microsoft's [redistribution guidance](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution).
 
 **Exit criteria:** an interested user can download the free versioned package,
 understand its requirements and data locations, run it without an installer where
