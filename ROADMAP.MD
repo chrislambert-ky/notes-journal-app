@@ -424,8 +424,9 @@ accessible immediately, even without a GitHub Release. Before pushing:
    `c6d5004`; it does not package or publish a release.
 3. **Create a portable release candidate.** The Tauri packaging script produces a
    versioned ZIP and SHA-256 checksum with the executable, portable marker, user
-   instructions, and some license notices. Complete the third-party notices before
-   distributing it. Do not commit the ZIP or executable to the source tree.
+   instructions, license texts, and preliminary third-party dependency notices.
+   Complete the notice and redistribution review before distributing it. Do not
+   commit the ZIP or executable to the source tree.
 4. **Test locally first.** Build from a clean checkout, inspect the archive
    contents, then install/unpack and exercise startup, project switching, template
    edits, note saves, recovery, and tray behavior on a clean Windows account. Confirm
@@ -459,16 +460,22 @@ runtime dependency tree. This inventory also includes build and test dependencie
 identify what is redistributed and review its obligations before preparing
 third-party notices. The frontend production lockfile entries are predominantly
 MIT-licensed. License metadata alone is not a completed compliance review.
-The initial automated Rust notices included placeholder copyright holders for
-some dependencies, so those entries need their actual upstream notices before
-distribution. For the MPL-2.0 `option-ext` runtime dependency, include the
-license and identify its [versioned source](https://crates.io/crates/option-ext/0.2.0).
+The expanded Rust notice draft includes build dependencies and resolves the
+identified placeholder copyright holders using published or versioned upstream
+notices. The frontend draft covers installed production dependencies. Both need
+further review before distribution, including embedded third-party code and
+license conditions. The packaging script checks the lockfile hashes associated
+with these drafts; update and review the notices when dependencies change. The
+Rust draft includes links to MPL-2.0 source packages, including the runtime
+dependency [option-ext](https://crates.io/crates/option-ext/0.2.0).
 The Windows build also statically links the WebView2 loader. Its bundled library
 matches the Microsoft WebView2 SDK 1.0.3800.47 by SHA-256; the SDK's license
 notice is included in preview packages.
 Tauri's Windows build configuration also defaults to statically linking the Visual
-C++ runtime. Review the applicable Microsoft build-tools and redistribution
-terms for the release build; do not assume the WebView2 SDK notice covers it.
+C++ runtime. The installed build tools are Visual Studio Community 2022; its
+[redistribution terms](https://learn.microsoft.com/en-us/visualstudio/releases/2022/redistribution)
+do not clearly resolve the static-linking case. Confirm the applicable terms for
+the release build; do not assume the WebView2 SDK notice covers it.
 
 **Exit criteria:** an interested user can download the free versioned package,
 understand its requirements and data locations, run it without an installer where

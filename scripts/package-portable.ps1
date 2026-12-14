@@ -9,6 +9,24 @@ $manifest = Join-Path $projectRoot 'Cargo.toml'
 $target = 'x86_64-pc-windows-msvc'
 $dist = if ($OutputDirectory) { [System.IO.Path]::GetFullPath($OutputDirectory) } else { Join-Path $projectRoot 'dist' }
 
+$noticeLocks = Get-Content -Raw -LiteralPath (Join-Path $projectRoot 'packaging\licenses\dependency-locks.json') | ConvertFrom-Json
+$lockfiles = @(
+    @{ Path = 'Cargo.lock'; Expected = $noticeLocks.cargo },
+    @{ Path = 'web\package-lock.json'; Expected = $noticeLocks.npm }
+)
+foreach ($lockfile in $lockfiles) {
+    $text = [System.IO.File]::ReadAllText((Join-Path $projectRoot $lockfile.Path)).Replace("`r`n", "`n")
+    $sha256 = [System.Security.Cryptography.SHA256]::Create()
+    try {
+        $actual = [BitConverter]::ToString($sha256.ComputeHash([System.Text.Encoding]::UTF8.GetBytes($text))).Replace('-', '')
+    } finally {
+        $sha256.Dispose()
+    }
+    if (-not $lockfile.Expected -or $actual -ne $lockfile.Expected) {
+        throw "Dependency notices do not match $($lockfile.Path). Update and review the notices and lockfile hashes before packaging."
+    }
+}
+
 $metadataJson = & cargo metadata --format-version 1 --no-deps --locked --manifest-path $manifest
 if ($LASTEXITCODE -ne 0) { throw "Cargo metadata failed with exit code $LASTEXITCODE." }
 $metadata = $metadataJson | ConvertFrom-Json
@@ -60,6 +78,8 @@ foreach ($package in $packages) {
         Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\fonts\Roboto-OFL.txt') -Destination $licenses
         Copy-Item -LiteralPath (Join-Path $projectRoot 'assets\fonts\MaterialSymbols-LICENSE.txt') -Destination $licenses
         Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\WebView2-SDK-LICENSE.txt') -Destination $licenses
+        Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\Rust-DEPENDENCY-NOTICES-DRAFT.txt') -Destination $licenses
+        Copy-Item -LiteralPath (Join-Path $projectRoot 'packaging\licenses\Frontend-DEPENDENCY-NOTICES-DRAFT.txt') -Destination $licenses
         [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $package.Zip)
         $digest = (Get-FileHash -LiteralPath $package.Zip -Algorithm SHA256).Hash.ToLowerInvariant()
         $hashStream = [System.IO.File]::Open($package.Hash, [System.IO.FileMode]::CreateNew)

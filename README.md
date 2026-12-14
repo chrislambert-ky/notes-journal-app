@@ -146,12 +146,14 @@ For a Windows x64 portable ZIP preview, run:
 ```
 
 The script creates `dist\notes-journal-<version>-windows-x64.zip` and a SHA-256
-checksum. It
-includes the executable, font licenses, and the WebView2 SDK license, not personal
-settings or journals;
+checksum. It includes the executable, font and WebView2 SDK licenses, and draft
+dependency notices, not personal settings or journals;
 starter templates are created on first run. It refuses to overwrite existing
 output. To build elsewhere, pass `-OutputDirectory <folder>`. Clean-machine
-testing and third-party dependency notices remain release prerequisites.
+testing and review of third-party dependency notices and redistribution terms
+remain release prerequisites. If either lockfile changes, update and review the
+notices and their LF-normalized SHA-256 hashes in
+`packaging\licenses\dependency-locks.json` before packaging.
 
 Git tracks the Rust and frontend source, starter templates, and both lockfiles
 (`Cargo.lock` and `web\package-lock.json`). The ignore rules exclude local
