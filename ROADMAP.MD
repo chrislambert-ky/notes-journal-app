@@ -466,6 +466,9 @@ license and identify its [versioned source](https://crates.io/crates/option-ext/
 The Windows build also statically links the WebView2 loader. Its bundled library
 matches the Microsoft WebView2 SDK 1.0.3800.47 by SHA-256; the SDK's license
 notice is included in preview packages.
+Tauri's Windows build configuration also defaults to statically linking the Visual
+C++ runtime. Review the applicable Microsoft build-tools and redistribution
+terms for the release build; do not assume the WebView2 SDK notice covers it.
 
 **Exit criteria:** an interested user can download the free versioned package,
 understand its requirements and data locations, run it without an installer where
