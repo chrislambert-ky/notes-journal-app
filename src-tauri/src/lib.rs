@@ -553,6 +553,27 @@ fn save_template_pair(
 }
 
 #[tauri::command]
+fn open_initial_note(service: State<'_, JournalService>) -> Result<OpenedNote, String> {
+    open_initial_note_for_service(&service)
+}
+
+fn open_initial_note_for_service(service: &JournalService) -> Result<OpenedNote, String> {
+    if let Some(path) =
+        storage::create_initial_guide(&service.app_folder, Local::now().date_naive())
+            .map_err(display_error)?
+    {
+        return service.open_path(&path).map_err(display_error);
+    }
+    let settings = service.settings().map_err(display_error)?;
+    open_today_for_project(
+        service,
+        &settings,
+        settings.active_project,
+        DailyFormat::Markdown,
+    )
+}
+
+#[tauri::command]
 fn open_today(format: String, service: State<'_, JournalService>) -> Result<OpenedNote, String> {
     let settings = service.settings().map_err(display_error)?;
     let project = settings
@@ -799,6 +820,27 @@ fn open_containing_folder(path: String) -> Result<(), String> {
     #[cfg(not(windows))]
     return Err("Opening the containing folder is supported on Windows.".to_owned());
     Ok(())
+}
+
+fn parse_web_url(url: &str) -> Result<tauri::Url, String> {
+    let parsed = tauri::Url::parse(url)
+        .map_err(|_| "Only absolute http:// and https:// links can be opened.".to_owned())?;
+    if !matches!(parsed.scheme(), "http" | "https") || parsed.host_str().is_none() {
+        return Err("Only absolute http:// and https:// links can be opened.".to_owned());
+    }
+    Ok(parsed)
+}
+
+#[tauri::command]
+fn open_web_link(url: String) -> Result<(), String> {
+    let parsed = parse_web_url(&url)?;
+    #[cfg(windows)]
+    return notes_journal_app::external_link::open_web_url(parsed.as_str()).map_err(display_error);
+    #[cfg(not(windows))]
+    {
+        let _ = parsed;
+        Err("Opening web links is supported on Windows.".to_owned())
+    }
 }
 
 #[tauri::command]
@@ -1219,6 +1261,7 @@ pub fn run() {
             refresh_tray_menu,
             get_templates,
             save_templates,
+            open_initial_note,
             open_today,
             open_note,
             discard_note_changes,
@@ -1232,6 +1275,7 @@ pub fn run() {
             remove_csv_selection,
             save_word_wrap,
             open_containing_folder,
+            open_web_link,
             close_window,
             exit_app,
             checkpoint_note,
@@ -1255,6 +1299,23 @@ pub fn run() {
 mod tests {
     use super::*;
 
+    #[test]
+    fn web_links_allow_only_absolute_http_and_https_urls() {
+        for url in ["https://example.com/a?q=1#section", "http://example.com"] {
+            assert!(parse_web_url(url).is_ok());
+        }
+        for url in [
+            "notes.md",
+            "#section",
+            "mailto:person@example.com",
+            "file:///C:/notes.md",
+            "javascript:alert(1)",
+            "https://",
+        ] {
+            assert!(parse_web_url(url).is_err(), "{url}");
+        }
+    }
+
     fn test_service(directory: &Path, journal_folder: &Path) -> (JournalService, AppSettings) {
         let settings_folder = directory.join("settings");
         let settings_path = settings_folder.join("settings.json");
@@ -1271,6 +1332,77 @@ mod tests {
         };
         let settings = service.settings().unwrap();
         (service, settings)
+    }
+
+    #[test]
+    fn fresh_install_opens_guide_once_then_opens_todays_note() {
+        let directory = tempfile::tempdir().unwrap();
+        let service = JournalService::new(directory.path().to_path_buf()).unwrap();
+
+        let guide = open_initial_note_for_service(&service).unwrap();
+        let guide_path = PathBuf::from(&guide.path);
+        assert_eq!(
+            guide_path.file_name().unwrap(),
+            "Getting Started-summary.md"
+        );
+        assert!(guide.contents.contains("# Welcome to Notes Journal"));
+        let tree = storage::list_journal_tree(&directory.path().join("Journal")).unwrap();
+        assert!(tree
+            .iter()
+            .flat_map(|year| &year.months)
+            .any(|month| month.notes.contains(&guide_path)));
+
+        fs::remove_file(&guide_path).unwrap();
+        let restarted = JournalService::new(directory.path().to_path_buf()).unwrap();
+        let today = open_initial_note_for_service(&restarted).unwrap();
+        assert_eq!(
+            PathBuf::from(today.path),
+            storage::daily_note_path(
+                &directory.path().join("Journal"),
+                Local::now().date_naive(),
+                DailyFormat::Markdown,
+            )
+        );
+        assert!(!guide_path.exists());
+    }
+
+    #[test]
+    fn existing_journal_or_settings_do_not_get_a_guide() {
+        for existing_settings in [false, true] {
+            let directory = tempfile::tempdir().unwrap();
+            let journal = directory.path().join("Journal");
+            let service = if existing_settings {
+                let other = directory.path().join("other");
+                fs::create_dir(&other).unwrap();
+                test_service(directory.path(), &other).0
+            } else {
+                fs::create_dir(&journal).unwrap();
+                fs::write(journal.join("existing.md"), "keep").unwrap();
+                JournalService::new(directory.path().to_path_buf()).unwrap()
+            };
+            let opened = open_initial_note_for_service(&service).unwrap();
+            let expected_root = if existing_settings {
+                directory.path().join("other")
+            } else {
+                journal.clone()
+            };
+            assert_eq!(
+                PathBuf::from(opened.path),
+                storage::daily_note_path(
+                    &expected_root,
+                    Local::now().date_naive(),
+                    DailyFormat::Markdown
+                )
+            );
+            if existing_settings {
+                assert!(!journal.exists());
+            } else {
+                assert_eq!(
+                    fs::read_to_string(journal.join("existing.md")).unwrap(),
+                    "keep"
+                );
+            }
+        }
     }
 
     #[cfg(windows)]

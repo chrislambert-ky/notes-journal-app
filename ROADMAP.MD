@@ -254,8 +254,8 @@ still need interactive verification.
 - [x] Create a daily note from the daily template when it does not exist.
 - [x] Open and edit existing Markdown notes.
 - [x] Add a new entry using the entry template without losing existing content.
-- [x] Open or create today's Markdown note for the active project at startup,
-  restoring its unsaved draft if present.
+- [x] After the first-run guide, open or create today's Markdown note for the
+  active project at startup, restoring its unsaved draft if present.
 - [x] Launch the desktop UI and verify journal-folder selection.
 - [ ] Manually test note creation, editing, saving, and save/close behavior.
 
@@ -437,7 +437,9 @@ accessible immediately, even without a GitHub Release. Before pushing:
    the tester confirmed the fix in a subsequent private preview. The tester also
    reported successful note save/reopen, project switching, draft recovery,
    tray reopen/exit, and replacing the executable while preserving test data.
-   Upgrading between different app versions has not yet been tested.
+   An isolated `v0.1.0` to `v0.1.1` upgrade preserved a saved note and restored
+   an unsaved draft, which was then saved successfully. Other upgrade paths have
+   not been tested.
 5. **Decide audience and signing before public release.** Start with a private
    test outside GitHub if needed; the repository is already public. Decide whether
    to obtain code signing; if unsigned, document the publisher/SmartScreen
@@ -448,10 +450,11 @@ accessible immediately, even without a GitHub Release. Before pushing:
    limited to the release workflow and do not place credentials or signing
    certificates in the repository.
 
-The planned first release is an unsigned Windows x64 portable ZIP, version
-`v0.1.0`, marked as a pre-release. The owner confirmed rights to distribute the
-Stitch-based interface; the original exports remain local. No project source
-license has been selected.
+The first release is an unsigned Windows x64 portable ZIP, version `v0.1.0`,
+marked as a pre-release. Version `v0.1.1` is being prepared as a pre-release
+with a first-run guide and CSV and link fixes. The owner confirmed rights to
+distribute the Stitch-based interface; the original exports remain local. No
+project source license has been selected.
 
 The Windows-filtered Rust dependency metadata includes MPL-2.0 and Unicode-3.0
 licenses, among others. The MPL-2.0 crate `option-ext` appears in the Windows
@@ -671,9 +674,9 @@ implementation, focused tests, and basic polish for each milestone.
 - Preserve existing files and content when opening, editing, or adding entries.
 - Automatically checkpoint unsaved Markdown, TXT, and CSV note edits, retain
   drafts across note and project switches, and open today's Markdown note for the
-  active project at startup without overwriting existing files. Other drafts remain
-  available in the sidebar. Offer explicit note-discard confirmation. Drafts are
-  plaintext in application settings; edits since the latest checkpoint may be lost
+  active project at startup after the first-run guide, without overwriting existing
+  files. Other drafts remain available in the sidebar. Offer explicit note-discard
+  confirmation. Drafts are plaintext in application settings; edits since the latest checkpoint may be lost
   in a crash. Template and settings changes still prompt on exit.
 - Report file, settings, and template errors clearly.
 - Keep journal data in plain Markdown, text, or CSV with no required proprietary

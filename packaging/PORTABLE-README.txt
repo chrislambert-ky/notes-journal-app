@@ -6,6 +6,7 @@ Edge WebView2 Runtime. Windows may display an unknown-publisher warning because
 the application is unsigned.
 
 The app creates settings and the default Journal folder beside the executable.
+On first launch, a Getting Started note opens in the new default journal.
 Settings, templates, recovery drafts, and journal files can contain private text.
 Back them up, along with any projects stored elsewhere. The portable marker file
 .notes-journal-portable must remain beside the executable.

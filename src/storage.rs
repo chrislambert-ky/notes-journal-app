@@ -42,6 +42,42 @@ pub fn initialize_default_templates(app_folder: &Path) -> io::Result<()> {
     Ok(())
 }
 
+pub fn create_initial_guide(app_folder: &Path, date: NaiveDate) -> io::Result<Option<PathBuf>> {
+    if app_folder
+        .join("settings")
+        .join("settings.json")
+        .try_exists()?
+    {
+        return Ok(None);
+    }
+
+    let journal = app_folder.join("Journal");
+    match fs::create_dir(&journal) {
+        Ok(()) => {}
+        Err(error) if error.kind() == io::ErrorKind::AlreadyExists && journal.is_dir() => {
+            return Ok(None);
+        }
+        Err(error) => return Err(error),
+    }
+    let month = journal
+        .join(date.format("%Y").to_string())
+        .join(date.format("%m").to_string());
+    fs::create_dir_all(&month)?;
+    let path = month.join("Getting Started-summary.md");
+    let mut file = OpenOptions::new()
+        .write(true)
+        .create_new(true)
+        .open(&path)?;
+    let result = file
+        .write_all(include_str!("../packaging/defaults/getting-started.md").as_bytes())
+        .and_then(|()| file.sync_all());
+    drop(file);
+    if let Err(error) = result {
+        return Err(cleanup_staged_file(&path, error));
+    }
+    Ok(Some(path))
+}
+
 fn default_daily_csv_headers() -> Vec<String> {
     DEFAULT_DAILY_CSV_HEADERS
         .iter()

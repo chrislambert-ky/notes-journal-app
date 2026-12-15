@@ -176,8 +176,10 @@ the proposed changes for notes, settings, and secrets before committing.
 
 ## Using the current development build
 
-On launch, the app opens today's Markdown note for the active project, creating it
-from the daily template if needed. Unsaved Markdown, TXT, and CSV notes are copied
+On a fresh installation, the app opens a Getting Started guide in the default
+journal. It can be edited or deleted and is not recreated. On later launches, the
+app opens today's Markdown note for the active project, creating it from the daily
+template if needed. Unsaved Markdown, TXT, and CSV notes are copied
 to recovery storage approximately every two seconds while editing, and immediately
 before switching notes or exiting. Other drafts remain available under **Unsaved
 drafts** in the sidebar. The original files remain unchanged until **Save**. Use
@@ -185,8 +187,7 @@ drafts** in the sidebar. The original files remain unchanged until **Save**. Use
 and project-settings changes still prompt on exit.
 
 Drafts contain both note text and the original saved text in plaintext under
-`settings\recovery`. A `settings\session.json` left by an older version is ignored;
-startup opens today's Markdown note.
+`settings\recovery`. A `settings\session.json` left by an older version is ignored.
 Protect and back up these files like your journals. A crash can lose edits made
 since the most recent recovery write; recovery write failures are shown in the
 app and block navigation or exit with unprotected note edits. On Windows, launching another copy against the same settings folder in the same
@@ -214,10 +215,10 @@ cannot start, the app reports the error and minimizes to the taskbar instead.
    Removing a project never deletes its folder or files. At least one project must
    remain; removing the active project switches to the first available remaining
    project when settings are saved. Unsaved note changes are kept as drafts.
-3. On startup, today's Markdown note is opened or created in the active project
-   at `Journal\YYYY\MM\DD.md`. Use the **+** button beside the project name in the
-   sidebar to create or open today's Markdown, TXT, or CSV note. New TXT notes use
-   the active daily template. New CSV notes use the default `Date`, `Time`, and
+3. After the first-run guide, startup opens or creates today's Markdown note in
+   the active project at `Journal\YYYY\MM\DD.md`. Use the **+** button beside the
+   project name in the sidebar to create or open today's Markdown, TXT, or CSV
+   note. New TXT notes use the active daily template. New CSV notes use the default `Date`, `Time`, and
    `Notes` headings, configurable with `Daily_CSV_Headers`. **File > Open...** opens
    an existing Markdown, TXT, or CSV file. Keyboard shortcuts: **Ctrl+O** opens a
    file, **Ctrl+S** saves current note/template/settings changes, and **Ctrl+Q**
@@ -270,8 +271,9 @@ cannot start, the app reports the error and minimizes to the taskbar instead.
    immediately.
 9. Use the **Source** and **Preview** controls above the formatting toolbar to
    switch between Markdown text and its rendered view. Preview reflects the current
-   editor contents and is read-only. CSV files have **Source** and editable
-   **Table** modes. **First row is a header** is selected by default and can be
+   editor contents and is read-only. Absolute HTTP and HTTPS links open in the
+   system's default browser; other link types are not opened. CSV files have
+   **Source** and editable **Table** modes. **First row is a header** is selected by default and can be
    unchecked; its editable values replace the numbered column headings and remain
    fixed when scrolling, filtering, or sorting. Click a column's sort button to
    sort ascending, descending, or restore file order. The arrow and table status

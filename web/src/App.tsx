@@ -129,7 +129,7 @@ function App() {
   const [searchText, setSearchText] = useState("");
   const [searchResults, setSearchResults] = useState<Set<string> | null>(null);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
-  const [status, setStatus] = useState("Opening today's note…");
+  const [status, setStatus] = useState("Opening the journal…");
   const [busy, setBusy] = useState(false);
   const [entryFocusPath, setEntryFocusPath] = useState<string | null>(null);
   const [createMenuOpen, setCreateMenuOpen] = useState(false);
@@ -151,9 +151,12 @@ function App() {
   const [selectedCsvRows, setSelectedCsvRows] = useState<Set<number>>(new Set());
   const [selectedCsvColumns, setSelectedCsvColumns] = useState<Set<number>>(new Set());
   const [csvPending, setCsvPending] = useState(false);
+  const [csvStructurePending, setCsvStructurePending] = useState(false);
+  const [csvEditingRows, setCsvEditingRows] = useState<number[] | null>(null);
   const [csvColumnWidths, setCsvColumnWidths] = useState<number[]>([]);
   const editorRef = useRef<HTMLTextAreaElement>(null);
   const fileMenuRef = useRef<HTMLDivElement>(null);
+  const initialNote = useRef<Promise<NoteState> | null>(null);
   const checkpoint = useRef({ contents: "", pending: null as Promise<void> | null });
   const csvSourceRef = useRef("");
   const csvQueueRef = useRef<Promise<void>>(Promise.resolve());
@@ -204,27 +207,29 @@ function App() {
       setCsvError("");
       return;
     }
+    if (csvPending) return;
     let active = true;
     void invoke<CsvTableData>("parse_csv", { source: note.contents })
       .then((table) => {
-        if (!active) return;
+        if (!active || csvPendingCount.current > 0) return;
         setCsvTable(table);
         setCsvError("");
       })
       .catch((error: unknown) => {
-        if (!active) return;
+        if (!active || csvPendingCount.current > 0) return;
         setCsvTable(null);
         setCsvError(`Cannot display CSV table: ${errorText(error)}`);
       });
     return () => {
       active = false;
     };
-  }, [currentKind, mode, note?.contents, note?.path]);
+  }, [currentKind, mode, note?.contents, note?.path, csvPending]);
 
   useEffect(() => {
     setCsvHeader(true);
     setCsvFilter("");
     setCsvSort(null);
+    setCsvEditingRows(null);
     setSelectedCsvRows(new Set());
     setSelectedCsvColumns(new Set());
     setCsvColumnWidths([]);
@@ -259,10 +264,9 @@ function App() {
     let active = true;
     void (async () => {
       try {
-        const [data, opened] = await Promise.all([
-          invoke<Workspace>("load_workspace"),
-          invoke<NoteState>("open_today", { format: "md" }),
-        ]);
+        initialNote.current ??= invoke<NoteState>("open_initial_note");
+        const opened = await initialNote.current;
+        const data = await invoke<Workspace>("load_workspace");
         if (!active) return;
         setWorkspace(data);
         setWordWrap(data.wordWrap);
@@ -275,7 +279,7 @@ function App() {
             ? "Draft restored, but the original file changed outside the app; saving is blocked."
             : opened.recovered
               ? "Draft restored. The original file is unchanged."
-              : "Today's Markdown note is ready.",
+              : `Opened ${opened.path}`,
         );
       } catch (error) {
         if (active) setStatus(`Could not open the journal: ${errorText(error)}`);
@@ -286,7 +290,7 @@ function App() {
     };
   }, []);
 
-  const queueCsvOperation = useCallback((operation: (source: string) => Promise<string>) => {
+  const queueCsvOperation = useCallback((operation: (source: string) => Promise<string>, structural = false) => {
     if (!note || currentKind !== "csv") return Promise.resolve(false);
     const notePath = note.path;
     csvPendingCount.current += 1;
@@ -295,6 +299,7 @@ function App() {
       .then(async () => {
         const updated = await operation(csvSourceRef.current);
         csvSourceRef.current = updated;
+        if (structural) setCsvTable(null);
         setNote((current) =>
           current?.path === notePath
             ? { ...current, contents: updated }
@@ -331,11 +336,15 @@ function App() {
   }, [queueCsvOperation]);
 
   const addCsvRow = useCallback(() => {
-    void queueCsvOperation((source) => invoke<string>("add_csv_row", { source }));
+    setCsvStructurePending(true);
+    void queueCsvOperation((source) => invoke<string>("add_csv_row", { source }), true)
+      .finally(() => setCsvStructurePending(false));
   }, [queueCsvOperation]);
 
   const addCsvColumn = useCallback(() => {
-    void queueCsvOperation((source) => invoke<string>("add_csv_column", { source }));
+    setCsvStructurePending(true);
+    void queueCsvOperation((source) => invoke<string>("add_csv_column", { source }), true)
+      .finally(() => setCsvStructurePending(false));
   }, [queueCsvOperation]);
 
   const removeSelectedCsv = useCallback(() => {
@@ -344,17 +353,18 @@ function App() {
   }, [selectedCsvColumns, selectedCsvRows]);
 
   const removeSelectedCsvConfirmed = useCallback(() => {
+    setCsvStructurePending(true);
     void queueCsvOperation((source) =>
       invoke<string>("remove_csv_selection", {
         source,
         rows: [...selectedCsvRows],
         columns: [...selectedCsvColumns],
-      }),
+      }), true,
     ).then((succeeded) => {
       if (!succeeded) return;
       setSelectedCsvRows(new Set());
       setSelectedCsvColumns(new Set());
-    });
+    }).finally(() => setCsvStructurePending(false));
     setConfirmation(null);
   }, [queueCsvOperation, selectedCsvColumns, selectedCsvRows]);
 
@@ -853,6 +863,7 @@ function App() {
 
   const visibleCsvRows = useMemo(() => {
     const rows = csvTable?.rows ?? [];
+    if (csvEditingRows) return csvEditingRows.filter((index) => index < rows.length);
     const firstDataRow = csvHeader && rows.length > 0 ? 1 : 0;
     const filter = csvFilter.trim().toLowerCase();
     const indices = Array.from({ length: Math.max(0, rows.length - firstDataRow) }, (_, index) => index + firstDataRow)
@@ -866,7 +877,7 @@ function App() {
       });
     }
     return indices;
-  }, [csvFilter, csvHeader, csvSort, csvTable]);
+  }, [csvEditingRows, csvFilter, csvHeader, csvSort, csvTable]);
 
   const toggleCsvRow = (row: number) => {
     setSelectedCsvRows((current) => {
@@ -1385,7 +1396,34 @@ function App() {
               <section className={`editor-surface ${mode === "preview" ? "preview-surface" : mode === "table" ? "table-surface" : ""}`}>
                 {mode === "preview" ? (
                   <article className="markdown-preview">
-                    <ReactMarkdown remarkPlugins={[remarkGfm]}>{note.contents}</ReactMarkdown>
+                    <ReactMarkdown
+                      remarkPlugins={[remarkGfm]}
+                      components={{
+                        a: ({ node: _node, href, ...props }) => {
+                          const openLink = (event: ReactMouseEvent<HTMLAnchorElement>) => {
+                            event.preventDefault();
+                            if (!href) {
+                              setStatus("Could not open link: the link is empty or unsupported.");
+                              return;
+                            }
+                            void invoke("open_web_link", { url: href })
+                              .catch((error: unknown) => setStatus(`Could not open link: ${errorText(error)}`));
+                          };
+                          return (
+                            <a
+                              {...props}
+                              href={href}
+                              onClick={openLink}
+                              onAuxClick={(event) => {
+                                if (event.button === 1) openLink(event);
+                              }}
+                            />
+                          );
+                        },
+                      }}
+                    >
+                      {note.contents}
+                    </ReactMarkdown>
                   </article>
                 ) : mode === "table" && currentKind === "csv" ? (
                   csvError ? (
@@ -1478,7 +1516,7 @@ function App() {
                                           aria-label={`Header for column ${column + 1}`}
                                           value={heading}
                                           onChange={(event) => editCsvCell(0, column, event.target.value)}
-                                          disabled={csvPending || busy}
+                                          disabled={csvStructurePending || busy}
                                         />
                                       ) : <span style={{ color: CSV_COLUMN_COLORS[column % CSV_COLUMN_COLORS.length] }}>{heading}</span>}
                                       <button
@@ -1524,7 +1562,9 @@ function App() {
                                       value={csvTable.rows[row]?.[column] ?? ""}
                                       style={{ color: CSV_COLUMN_COLORS[column % CSV_COLUMN_COLORS.length] }}
                                       onChange={(event) => editCsvCell(row, column, event.target.value)}
-                                      disabled={csvPending || busy}
+                                      onFocus={() => setCsvEditingRows(visibleCsvRows)}
+                                      onBlur={() => setCsvEditingRows(null)}
+                                      disabled={csvStructurePending || busy}
                                     />
                                   </td>
                                 ))}
